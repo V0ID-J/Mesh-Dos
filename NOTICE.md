@@ -1,5 +1,7 @@
 # Credits and third-party notices
 
+MESHDOS is Copyright (C) 2026 Jay (jkops97) and licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)). The third-party parts below keep their own licenses.
+
 ## MeshCore
 
 MESHDOS is a spin-off of the MeshCore project. It was built using the open-source

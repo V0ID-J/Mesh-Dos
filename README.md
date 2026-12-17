@@ -69,6 +69,14 @@ In PowerShell on Windows 11, in this folder:
 
 It uses the C# compiler that ships with Windows. Nothing is downloaded. The app lands in `out\app`. Self-test: `out\app\MESHDOS.EXE /SELFTEST <full path of a result file>`.
 
+## License
+
+Copyright (C) 2026 Jay (jkops97)
+
+MESHDOS is free software under the [GNU General Public License v3.0](LICENSE). You may download, change and share it. If you share a changed version, you must keep this copyright notice, say what you changed, and release your version under GPL-3.0 with its source code. It comes with no warranty.
+
+Third-party parts keep their own licenses (MeshCore: MIT, MapLibre: BSD-3-Clause, WebView2 SDK: BSD-style). See [NOTICE.md](NOTICE.md).
+
 ## For developers
 
 - Design and safety rules: [DESIGN.md](DESIGN.md)
