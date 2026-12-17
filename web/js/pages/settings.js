@@ -4,6 +4,7 @@ import { S, subscribe, saveUi, setSetting, isReady } from '../store.js';
 import { run, toggle, segmented, confirm, toast, sound } from '../ui.js';
 import { THEMES, isDos } from '../theme.js';
 import { forgetRepeats } from '../repeats.js';
+import { recognized, regionPlace } from '../regions.js';
 
 const SECTIONS = [['look', 'Look', 'palette'], ['alerts', 'Sounds and notices', 'bell'], ['chats', 'Chats and data', 'chat'], ['regions', 'Regions', 'globe'], ['keys', 'Keyboard', 'keyboard'], ['help', 'Help', 'help'], ['about', 'About', 'info']];
 let root, els = {}, visible = false, draft = null, edited = false, saving = false;
@@ -62,7 +63,7 @@ function draw() {
       toggle('Set the radio clock when connecting', s.autoClock, v => opt('autoClock', v), { hint: 'Only when the clock of the radio is behind', testid: 'set-autoclock' }),
       line('Data folder', 'Chats and settings are in one folder next to the app. Copy it to keep a backup.', h('button.btn', { data: { testid: 'data-open', fid: 'data' }, onclick: () => run('data.open', {}) }, icon('folder'), 'Open')),
       line('Delete all chats', 'Only on this PC. Contacts on your radio stay.', h('button.btn.danger-text', { data: { testid: 'clear-all', fid: 'clear' }, onclick: clearAll }, icon('trash'), 'Delete…'))),
-    sec('regions', 'Regions', els.region = h('div', { data: { testid: 'settings-regions-box' } })),
+    sec('regions', 'Regions', els.region = h('div', { data: { testid: 'settings-regions-box' } }), els.known = h('div.region-box', { data: { testid: 'regions-known' } })),
     sec('keys', 'Keyboard',
       h('dl.keys', [['Ctrl K', 'Search people, channels, places and actions'], ['Ctrl 1 – 5', 'Chats, Map, Contacts, Radio, Settings'], ['Ctrl 6', 'Waves'], ['Ctrl F', 'Search on this page'], ['Enter', 'Send the message'], ['Shift Enter', 'New line in a message'], ['↑ ↓', 'Move in a list'], ['Esc', 'Close a panel or go back'], ['Arrows, + and −', 'Move and zoom the map, after clicking it'], ['F1', 'This list']]
         .map(([k, t]) => h('div', h('dt', k.split(' ').map(x => /^(–|and)$/.test(x) ? ' ' + x + ' ' : h('kbd', x.replace(',', '')))), h('dd', t))))),
@@ -77,7 +78,7 @@ function draw() {
       h('p.about', h('strong', 'MESHDOS ' + (S.version || '')), h('span', 'A friendly Windows app for MeshCore radios.')),
       h('p.about', h('strong', 'Private by design'), h('span', 'No account and no tracking. Only map pictures come from the internet, from tiles.openfreemap.org. Messages go over your radio only.')),
       h('div.credits', h('h3', 'Made with'), credit('MeshCore', 'The radio software', 'https://meshcore.co.uk'), credit('MapLibre GL JS', 'Draws the map', 'https://maplibre.org'), credit('OpenFreeMap and OpenMapTiles', 'Map pictures', 'https://openfreemap.org'), credit('OpenStreetMap contributors', 'Map data', 'https://www.openstreetmap.org/copyright'))));
-  drawRegion();
+  drawRegion(); drawKnown();
 }
 const q = (a, b) => h('details.qa', { data: { fid: a } }, h('summary', a), h('p', b));
 const credit = (n, what, url) => h('div', h('strong', n), h('span', what), h('a', { href: url, title: 'Copy the web address' }, url.replace('https://', '').replace('www.', ''), icon('copy')));
@@ -122,6 +123,23 @@ function drawRegion() {
           err,
           h('div.region-picks', { role: 'group', aria: { label: 'Suggestions' } }, names.map(n => h('button.btn.small', { type: 'button', disabled: !ready, data: { region: n, testid: 'region-pick', fid: 'rp-' + n }, onclick: () => fill(n) }, n))),
           h('p.dim', { 'aria-hidden': 'true' }, 'Letters a to z, numbers and hyphens, up to 29. Leave empty for everywhere.')]));
+}
+/** Names the app can recognize in what the radio hears. A packet carries only a code, so a name has to be known to be found. */
+function drawKnown() {
+  if (!els.known || !els.known.isConnected) return;
+  const own = S.ui.regionsKnown || [];
+  const err = h('p.field-error', { role: 'alert', data: { testid: 'known-error' } });
+  const input = h('input.field', { spellcheck: false, autocomplete: 'off', maxLength: 40, placeholder: 'another region', aria: { label: 'Region to recognize' }, data: { testid: 'known-input', fid: 'known-input' }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); add(); } } });
+  const save = list => { S.ui.regionsKnown = list; saveUi(); drawKnown(); };
+  function add() {
+    const v = input.value.trim().toLowerCase(), why = !v ? 'Type a region name.' : regionWhy(v) || (recognized().includes(v) ? 'This one is in the list.' : '');
+    if (why) { err.textContent = why; return; }
+    save([...own, v]); const f = els.known.querySelector('input'); if (f) f.focus();
+  }
+  els.known.replaceChildren(h('h3', 'Regions to recognize'),
+    h('p.dim', 'A packet does not carry the name of its region, only a code made from it. MESHDOS can tag a message only when the name is in this list. New names count from the next message on.'),
+    h('div.known-list', recognized().map(n => own.includes(n) ? h('button.chip', { title: 'Remove ' + n, aria: { label: 'Remove ' + n }, data: { testid: 'known-remove', region: n }, onclick: () => save(own.filter(x => x !== n)) }, n, icon('x')) : h('span.chip', { title: regionPlace(n) || 'You use this region' }, n))),
+    h('div.region-row', input, h('button.btn', { data: { testid: 'known-add', fid: 'known-add' }, onclick: add }, 'Add')), err);
 }
 async function saveRegion() {
   if (saving || !isReady()) return;

@@ -59,6 +59,7 @@ namespace MeshDos
             public readonly string[] Slots = { "Public", "", "", "" };
             public byte[] Default = { 28 };                                 // answer to "which default region"
             public string Vars = "gps:0";
+            public readonly Queue<byte[]> Inbox = new Queue<byte[]>();      // messages waiting on the radio
 
             public byte[] Add(string name, int seed, int type) { byte[] k = Key32(seed); Contacts.Add(ContactFrame(k, type, name)); return k; }
             static byte[] Key32(int seed) { return MsgTests.Key(seed); }
@@ -105,7 +106,7 @@ namespace MeshDos
                         }
                         else r.Add(new byte[] { 1, 2 });
                         break;
-                    case 10: r.Add(new byte[] { 10 }); break;
+                    case 10: r.Add(Inbox.Count > 0 ? Inbox.Dequeue() : new byte[] { 10 }); break;
                     case 20: { var o = new List<byte> { 12, 0x6E, 0x0F }; U32(o, 1); U32(o, 2); r.Add(o.ToArray()); break; }
                     case 56:
                         {
@@ -207,6 +208,7 @@ namespace MeshDos
                 Section("region around a message", RegionSending);
                 Section("default region", RegionDefaults);
                 Section("join and leave", JoinLeave);
+                Section("region of received packets", ReceivedScope);
                 Section("my location", MyLocation);
                 Section("room vault", delegate { Vault(tmp); });
             }

@@ -56,3 +56,21 @@
 .chan-row .pick-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chan-keyed-body .quiet, .chan-dialog .quiet { text-align: left; }
 @media (max-width: 40rem) { .chan-suggest { grid-template-columns: minmax(0, 1fr); } .chan-row { padding: .125rem .5rem; } }
+
+/* ---- region of a received message */
+.scope-chip { display: inline-flex; align-items: center; gap: .1875rem; padding: 0 .375rem 0 .25rem; border-radius: 999px; font-size: .6875rem; font-weight: 600; line-height: 1.125rem; color: var(--accent-text); background: var(--accent-soft); white-space: nowrap; }
+.scope-chip .ic { width: .75rem; height: .75rem; }
+.scope-chip.none { color: var(--text-2); background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+.scope-chip.unknown { color: var(--warn); background: var(--warn-soft); }
+.msg-hops .scope-chip { margin-left: .25rem; }
+.only-bar { display: flex; align-items: center; gap: .625rem; padding: .375rem 1rem; background: var(--accent-soft); font-size: var(--t-s); }
+.only-bar .ic { width: 1rem; height: 1rem; flex: none; } .only-bar span { flex: 1; min-width: 0; }
+.scope-table { display: grid; gap: .375rem; }
+.scope-row { display: grid; grid-template-columns: 8.5rem 1fr 4.5rem; align-items: center; gap: .625rem; font-size: var(--t-s); }
+.scope-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.scope-bar { height: .5rem; border-radius: var(--r-s); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.scope-bar i { display: block; height: 100%; width: var(--w); background: var(--accent); }
+.scope-row .none + .scope-bar i { background: var(--text-3); }
+.scope-row > .scope-chip { justify-self: start; }
+.known-list { display: flex; flex-wrap: wrap; gap: .375rem; }
+.known-list .chip { display: inline-flex; align-items: center; gap: .25rem; } .known-list span.chip { cursor: default; } .known-list .ic { width: .75rem; height: .75rem; }

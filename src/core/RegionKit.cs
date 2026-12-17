@@ -2,6 +2,7 @@
 // Sources (MeshCore v1.19.0): TransportKeyStore.cpp getAutoKeyFor and calcTransportCode, RegionMap.cpp (a "#" is put before the name),
 // docs/companion_protocol.md (hashtag channels, Public).
 using System;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -49,6 +50,79 @@ namespace MeshDos
             int code = m[0] | (m[1] << 8);
             if (code == 0) code = 1; else if (code == 0xFFFF) code = 0xFFFE;
             return (ushort)code;
+        }
+
+        /// <summary>Regions published by the groups around Lake Ontario: wnymeshcore.org/region-settings and /region-settings/gta.</summary>
+        public static readonly string[] Published = { "wny", "us-ny", "onny", "northeast", "east", "us", "na", "can", "on", "yyz" };
+
+        /// <summary>Splits an overheard packet (0x88 frame) into route, payload type, region code and payload. False when it is cut short.</summary>
+        static bool TryOpen(byte[] f, out int route, out int type, out int code, out byte[] payload)
+        {
+            route = type = code = 0; payload = null;
+            if (f == null || f.Length < 6 || f[0] != 0x88) return false;
+            route = f[3] & 3; type = (f[3] >> 2) & 15;
+            int i = 4;
+            if (route == 0 || route == 3) { if (f.Length < 10) return false; code = f[4] | (f[5] << 8); i = 8; }
+            int pl = f[i++], size = (pl >> 6) + 1, n = (pl & 63) * size;
+            if (size > 3 || n > 64 || i + n >= f.Length) return false;
+            payload = new byte[f.Length - i - n];
+            Array.Copy(f, i + n, payload, 0, payload.Length);
+            return true;
+        }
+
+        /// <summary>The region an overheard flood packet was sent with, worked out like a repeater does (RegionMap.cpp findMatch): "*" = none, a name,
+        /// "?" = a region that is not in the list (or two names fit), null = not a flood packet or cut short.</summary>
+        public static string PacketScope(byte[] frame, IEnumerable<string> names)
+        {
+            int route, type, code; byte[] payload;
+            if (!TryOpen(frame, out route, out type, out code, out payload) || route > 1) return null;
+            if (route == 1 || code == 0) return "*";
+            string hit = null;
+            foreach (string n in names)
+            {
+                if (n == hit || TransportCode(RegionKey(n), (byte)type, payload) != code) continue;
+                if (hit != null) return "?";
+                hit = n;
+            }
+            return hit ?? "?";
+        }
+
+        /// <summary>The payload of an overheard channel text packet, else null.</summary>
+        public static byte[] ChannelTextPayload(byte[] frame)
+        {
+            int route, type, code; byte[] payload;
+            return TryOpen(frame, out route, out type, out code, out payload) && type == 5 ? payload : null;
+        }
+
+        /// <summary>Makes the payload a radio sends for a channel text (BaseChatMesh.cpp sendGroupMessage, Mesh.cpp createGroupDatagram, Utils.cpp encryptThenMAC):
+        /// channel hash 1, MAC 2, AES-128 blocks of time, kind and "name: text". Used only to recognize a packet whose text the radio has already given us. Nothing is decrypted.</summary>
+        public static byte[] MakeChannelText(byte[] secret16, uint timestamp, byte kind, byte[] text)
+        {
+            var plain = new byte[(5 + text.Length + 15) / 16 * 16];
+            for (int i = 0; i < 4; i++) plain[i] = (byte)(timestamp >> (8 * i));
+            plain[4] = kind;
+            Array.Copy(text, 0, plain, 5, text.Length);
+            byte[] enc, mac, hash;
+            using (var aes = new AesCryptoServiceProvider())
+            {
+                aes.Mode = CipherMode.ECB; aes.Padding = PaddingMode.None; aes.KeySize = 128; aes.Key = secret16;
+                using (ICryptoTransform t = aes.CreateEncryptor()) enc = t.TransformFinalBlock(plain, 0, plain.Length);
+            }
+            var key32 = new byte[32];
+            Array.Copy(secret16, key32, 16);
+            using (var h = new HMACSHA256(key32)) mac = h.ComputeHash(enc);
+            using (SHA256 sha = SHA256.Create()) hash = sha.ComputeHash(secret16);
+            var r = new byte[3 + enc.Length];
+            r[0] = hash[0]; r[1] = mac[0]; r[2] = mac[1];
+            Array.Copy(enc, 0, r, 3, enc.Length);
+            return r;
+        }
+
+        /// <summary>The key of a channel whose key everybody can work out: Public and hashtag channels. Null for the others.</summary>
+        public static byte[] OpenSecret(string channel)
+        {
+            if (channel == "Public") return PublicSecret();
+            return channel != null && channel.Length > 1 && channel[0] == '#' ? HashtagSecret(channel) : null;
         }
 
         /// <summary>Cleans a typed hashtag channel name: "#" and lower-case letters, digits and hyphens.</summary>

@@ -6,6 +6,7 @@ import { segmented, empty } from '../ui.js';
 import { css } from '../theme.js';
 import { clock, plural, signed, khz } from '../format.js';
 import { openConnectPanel } from '../nav.js';
+import { scopeChip, scopeName, scopeWords, tally } from '../regions.js';
 import { W, onWaveData } from '../wavedata.js';
 import { parseFrame, kindOf, KINDS, ROUTES, pathIds, nameStop, decodeAdvert, decodeTrace, traceSnrs, airtime, hex2 } from '../airpacket.js';
 import { readColors, drawSignal, drawSnr, drawTimeline, SLOT, ageLabel, kindColor } from '../wavedraw.js';
@@ -36,6 +37,7 @@ export function init(el) {
   els.legend = h('ul.wave-legend', { data: { testid: 'wave-legend' } });
   els.list = h('div.wave-list', { role: 'list', data: { testid: 'wave-list' } });
   els.air = h('section.card', { data: { testid: 'wave-air' } });
+  els.scopes = h('section.card', { data: { testid: 'wave-scopes' } });
   els.detail = h('section.card.wave-detail', { data: { testid: 'wave-detail' }, aria: { live: 'polite' } });
   els.chirp = h('canvas.wv-chirp', { data: { testid: 'wave-chirp' }, role: 'img', aria: { label: 'A drawing of how LoRa signals look with your settings, not a recording' } });
   els.chirpNote = h('p.dim');
@@ -48,7 +50,7 @@ export function init(el) {
   els.emptyBox = h('div');
   els.timeCard = h('section.card', h('header', icon('list'), h('h2', 'Packet timeline')),
     h('div.card-body', els.time, els.legend, h('h3.wave-sub', 'Latest packets'), els.list));
-  els.grid = h('div.waves-grid', els.emptyBox, els.signal, els.timeCard, els.detail, els.air, els.chirpCard);
+  els.grid = h('div.waves-grid', els.emptyBox, els.signal, els.timeCard, els.detail, els.scopes, els.air, els.chirpCard);
   els.scroll = h('div.scroll', els.grid);
   root.append(h('header.pane-head.wide', h('h1', 'Waves'), h('div.wave-tools', els.range, els.pause)), els.honest, els.scroll);
   els.range.append(segmented(RANGES, String(minutes()), v => { S.ui.waves = { ...S.ui.waves, minutes: +v }; saveUi(); dirty = true; listDirty = true; }, { label: 'Time shown', testid: 'wave-range' }));
@@ -135,7 +137,8 @@ function draw() {
       : !pts.length ? [empty({ icon: "waves", title: "Nothing heard yet", text: "When your radio hears a packet it shows up here. The dashed noise line appears after the first reading.", testid: "wave-empty" })] : []));
   }
   els.signal.hidden = off || !has && !pts.length;
-  els.timeCard.hidden = nothing; els.detail.hidden = off; els.air.hidden = off;
+  els.timeCard.hidden = nothing; els.scopes.hidden = nothing; els.detail.hidden = off;
+  if (!nothing) buildScopes(pts); els.air.hidden = off;
   els.chirpCard.hidden = !S.self;
   const t1 = nowT(), t0 = t1 - minutes() * 60;
   if (!els.signal.hidden) {
@@ -215,6 +218,19 @@ function buildLegend(pts) {
   }));
 }
 
+/** How much of what this radio hears was sent with which region. Read from every flood packet, also those whose content is secret. */
+function buildScopes(pts) {
+  const flood = pts.filter(p => p.route < 2 && p.scope), counts = tally(flood), key = JSON.stringify([counts, minutes()]);
+  if (els.scopes._k === key) return;
+  els.scopes._k = key;
+  const top = counts.length ? counts[0][1] : 1, unscoped = flood.filter(p => p.scope === '*').length;
+  els.scopes.replaceChildren(h('header', icon('globe'), h('h2', 'Regions you hear')),
+    h('div.card-body',
+      h('p.dim', 'Every packet that is sent to everyone either names a region or has none. This counts all kinds of packets your radio heard, repeats included.'),
+      flood.length ? h('div.scope-table', counts.map(([s, n]) => h('div.scope-row', { data: { testid: 'wave-scope', scope: s }, title: scopeWords(s) }, scopeChip(s), h('span.scope-bar', { aria: { hidden: 'true' } }, h('i', { vars: { w: Math.max(2, n / top * 100) + '%' } })), h('span', n + ', ' + Math.round(n / flood.length * 100) + '%')))) : h('p.dim', 'No such packet in this time yet.'),
+      flood.length ? h('p.dim', unscoped + ' of ' + flood.length + ' had no region. Repeaters pass those on without looking at any region, unless their owner switched that off.') : null));
+}
+
 function buildList() {
   const t1 = nowT(), t0 = t1 - minutes() * 60;
   const list = [];
@@ -222,7 +238,7 @@ function buildList() {
   keyed(els.list, list, p => p.seq, p => (p.seq === sel ? 's' : '') + S.settings.clock24 + (colors ? colors.p[0] : ''), p => {
     const k = kindOf(p.type), on = p.seq === sel;
     return h('div', { role: 'listitem' }, h('button.wave-packet' + (on ? '.on' : ''), { data: { seq: p.seq, testid: 'wave-packet', fid: 'wp' + p.seq }, aria: { pressed: String(on) }, onclick: () => pick(p.seq) },
-      h('span.wave-chip', { vars: { c: kindColor(colors || readColors(css), p.type) } }, k.letter), h('time', clock(p.t, true)), h('strong', k.name), h('span.dim', p.rssi + ' dBm, SNR ' + signed(p.snr))));
+      h('span.wave-chip', { vars: { c: kindColor(colors || readColors(css), p.type) } }, k.letter), h('time', clock(p.t, true)), h('strong', k.name), h('span.dim', (p.scope ? scopeName(p.scope) + ', ' : '') + p.rssi + ' dBm, SNR ' + signed(p.snr))));
   });
 }
 
@@ -273,6 +289,7 @@ function buildDetail() {
     ['Heard', clock(p.t, true) + ', signal ' + p.rssi + ' dBm, SNR ' + signed(p.snr) + ' dB. Measured at your radio, so this is the last hop only.'],
     ['Route', ROUTES[f.route] + (f.route < 2 ? ', sent to everyone' : ', sent along a fixed way')],
     ['Version', String(f.version)],
+    f.route < 2 && ['Region', p.scope ? [scopeChip(p.scope, 'wave-region'), ' ', h('span.dim', scopeWords(p.scope))] : 'Not known'],
     f.transport && ['Region code', f.transport.map(hex2).join(' ')],
     ['Size', f.frameLen + ' bytes on the air, payload ' + (f.bytes.length - f.payloadStart) + ' bytes'],
     a !== null && ['Time on air', 'about ' + fmtS(a)],

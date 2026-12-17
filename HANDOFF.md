@@ -4,7 +4,8 @@
 - Facts, commands and contracts: V4-PLAN.md. Radio side: src/core/RegionKit.cs, SessionRegions.cs, Proto.cs. Pages: channels.js, locpick.js, radio.js, settings.js, chats.js.
 - A region is set right before each channel message (CMD 54) and taken back right after. If it cannot be set, the message is not sent. The choice per channel name is in data/ui.json under "_scopes".
 - Channel keys are never kept: hashtag keys are made from the name, a typed key goes to the radio and nowhere else.
-- Tests: 1656 self-tests; tests/tour.ps1 (whole app); tests/tour.ps1 -Script tests/tour-v4.js -Out out/v4-pics (new things).
+- Seeing scopes (2026-12-17): RegionKit.PacketScope reads the region of every overheard flood packet; Session.ProveScope gives a channel message a region only when packing its text again yields exactly the bytes of an overheard packet (Public and hashtag channels only, nothing is decrypted). Kept in data/scopes.json (ScopeBook.cs). Page: regions.js, chats.js (tag, show by region), waves.js (Regions you hear), settings.js (names to recognize). Review of the WNY setup: docs/WNY-scope-review.md.
+- Tests: 1695 self-tests; tests/tour.ps1 (whole app); tests/tour.ps1 -Script tests/tour-v4.js -Out out/v4-pics (new things).
 - Not verified: a real radio, and whether the repeaters near the owner carry the region wny. GPS: when it is on in the radio it replaces a typed location.
 
 # Version 3 round (2026-12-16): Reach map, Waves page, messaging

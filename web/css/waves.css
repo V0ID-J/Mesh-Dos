@@ -61,3 +61,8 @@
   .wave-dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .wave-dl dd { margin-bottom: .375rem; }
 }
+
+.wave-packet time, .wave-packet strong { white-space: nowrap; flex: none; }
+.wave-packet .dim { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave-list, .wave-list > div { min-width: 0; } .wave-list > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+.wave-packet { min-width: 0; max-width: 100%; } .wave-packet strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

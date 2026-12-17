@@ -26,7 +26,7 @@ function takePackets() {
     if (p.code !== 0x88 || p.tx) continue;
     const f = parseFrame(p.hex);
     if (!f.ok || f.rssi === null) continue;
-    W.packets.push({ seq: p.seq, t: +p.time || now(), rssi: f.rssi, snr: f.snr, type: f.type, route: f.route, len: f.frameLen, hex: p.hex, redacted: !!p.redacted, name: p.name, summary: p.summary });
+    W.packets.push({ seq: p.seq, t: +p.time || now(), rssi: f.rssi, snr: f.snr, type: f.type, route: f.route, len: f.frameLen, scope: p.scope || null, hex: p.hex, redacted: !!p.redacted, name: p.name, summary: p.summary });
     added = true;
   }
   const old = now() - MAX_AGE;

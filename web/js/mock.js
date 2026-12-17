@@ -81,6 +81,7 @@ function conv(id, title, extra) { const c = { id, title, isChannel: false, chann
 function msg(c, secsAgo, sender, text, o = {}) {
   const out = sender === null;
   const m = { id: nextMsg++, outgoing: out, sender: out ? '' : sender, text, time: Date.now() - secsAgo * 1000, state: out ? (c.isChannel ? 'sent' : 'delivered') : 'received', snr: out ? null : 4.5, hops: out ? null : 1, tripMs: out && !c.isChannel ? 3800 : 0, attempt: 0, error: '', ...o };
+  if (!out && c.isChannel && m.scope === undefined) m.scope = ['*', '*', 'wny', 'yyz', null, 'onny', '?'][m.id % 7];
   c.msgs.push(m); return m;
 }
 const byName = n => people.find(p => p.name.startsWith(n));
@@ -146,7 +147,8 @@ const later = (ms, fn) => { const t = setTimeout(fn, ms); timers.push(t); return
 const pushState = o => { Object.assign(st, o, { unread: [...convs.values()].reduce((n, c) => n + c.unread, 0) }); emit('state', st); };
 const pushConvs = () => emit('conversations', [...convs.values()].map(convOut));
 const pushContacts = () => emit('contacts', people.filter(p => !p.gone).map(contactOut));
-function packet(tx, code, name, summary, hex, redacted, when) { const p = { seq: seq++, time: when || now(), tx, code, name, summary, hex, redacted: !!redacted }; packets.push(p); if (packets.length > 500) packets.shift(); if (st.state !== 'Offline') emit('packets', [p]); }
+let p0;                                   // region of the next overheard packet
+function packet(tx, code, name, summary, hex, redacted, when) { const p = { seq: seq++, time: when || now(), tx, code, name, summary, hex, redacted: !!redacted, scope: p0 === undefined ? null : p0 }; p0 = undefined; packets.push(p); if (packets.length > 500) packets.shift(); if (st.state !== 'Offline') emit('packets', [p]); }
 
 function ready(demo, name) {
   if (!convs.size) fill();
@@ -180,6 +182,7 @@ const RP = rnd(4711);                       // the pretend air: signal, ids and 
 const rb = n => Array.from({ length: n }, () => Math.floor(RP() * 256));
 const hex2 = b => b.map(x => (x & 255).toString(16).padStart(2, '0').toUpperCase()).join(' ');
 const le32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+const AIR_SCOPES = ['wny', 'wny', 'us-ny', 'onny', 'yyz', 'can', '?'];
 const PNAME = ['REQ', 'RESPONSE', 'TEXT', 'ACK', 'ADVERT', 'GROUP', 'GROUP DATA', 'ANON REQ', 'PATH', 'TRACE', 'MULTIPART', 'CONTROL'];
 const TYPE_OF = { advert: 4, 'channel message': 5, message: 2, ack: 3, path: 8, trace: 9, request: 0, response: 1 };
 const ADV = { person: 1, repeater: 2, room: 3, sensor: 4 };
@@ -214,6 +217,7 @@ function radioPacket(type, route, pathIds, payload, sig, when) {
   const snr4 = Math.round(sig.snr * 4), frame = [0x88, snr4 & 255, sig.rssi & 255, ...raw];
   const hops = path.length, snrTxt = (sig.snr < 0 ? '' : '+') + sig.snr.toFixed(1);
   const summary = (PNAME[type] || 'TYPE ' + type) + (route >= 2 ? ' direct ' : ' flood ') + hops + (hops === 1 ? ' hop' : ' hops') + '  SNR ' + snrTxt + '  RSSI ' + sig.rssi + '  ' + raw.length + (raw.length === 1 ? ' byte' : ' bytes');
+  p0 = route === 1 ? '*' : route === 0 ? AIR_SCOPES[RP() * AIR_SCOPES.length | 0] : null;
   packet(false, 0x88, 'Radio packet', summary, hex2(frame), false, when);
   stats.recv++; if (route <= 1) stats.recvFlood++; else stats.recvDirect++;
   const ms = raw.length * 3.5 + 25; air.rx += ms / 1000; stats.lastRssi = sig.rssi; stats.lastSnr = sig.snr;
@@ -235,7 +239,7 @@ function ambient(when) {
   const t = RP(), pos = people.filter(x => x.hasPos);
   let type = t < 0.18 ? 4 : t < 0.5 ? 5 : t < 0.68 ? 2 : t < 0.8 ? 3 : t < 0.88 ? 8 : t < 0.93 ? 9 : t < 0.97 ? 0 : 1;
   if (type === 4 && !pos.length) type = 5;
-  const route = type === 4 ? 1 : type === 9 ? 2 : (type === 3 || type === 8) && RP() < 0.5 ? 2 : 1;
+  const route = type === 4 ? 1 : type === 9 ? 2 : (type === 3 || type === 8) && RP() < 0.5 ? 2 : RP() < 0.4 ? 0 : 1;
   const ids = type === 4 && routes.length && RP() < 0.6 ? routes[Math.floor(RP() * routes.length)].slice(1) : unknownIds(Math.floor(RP() * 5));
   radioPacket(type, route, ids, payloadOf(type, pos[Math.floor(RP() * pos.length)]), signal(ids.length), when);
 }

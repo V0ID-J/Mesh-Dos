@@ -19,6 +19,7 @@ namespace MeshDos
         public uint Timestamp;
         public double Snr = double.NaN;                 // NaN when the frame has no SNR (old format)
         public string Sender = "";                      // channel messages: the name before the first ": "
+        public byte[] Raw;                      // the text exactly as it came, "name: text" in channels
         public string Text = "";
         public byte[] SignerPrefix = new byte[0];       // TxtType 2 only, 4 bytes
     }
@@ -568,6 +569,8 @@ namespace MeshDos
                 m.SignerPrefix = new byte[4]; Array.Copy(f, o, m.SignerPrefix, 0, 4); o += 4;
             }
             string text = DecodeUtf8(f, o, f.Length - o, true);
+            int end = o; while (end < f.Length && f[end] != 0) end++;
+            m.Raw = new byte[end - o]; Array.Copy(f, o, m.Raw, 0, m.Raw.Length);
             if (chan)
             {
                 int k = text.IndexOf(": ", StringComparison.Ordinal);

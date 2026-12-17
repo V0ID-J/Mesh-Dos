@@ -13,6 +13,39 @@ namespace MeshDos
         /// <summary>Set by the app: the region chosen for a channel. Null = not chosen, "*" = everywhere, else a name.</summary>
         public Func<Conversation, string> ScopeOf { get; set; }
 
+        public Func<IEnumerable<string>> KnownRegions { get; set; }
+
+        const int MaxChannelFrames = 300;
+        readonly Queue<byte[]> channelFrames = new Queue<byte[]>();      // overheard channel texts of this connection, still encrypted
+
+        void KeepChannelFrame(byte[] f)
+        {
+            if (RegionKit.ChannelTextPayload(f) == null) return;
+            channelFrames.Enqueue((byte[])f.Clone());
+            while (channelFrames.Count > MaxChannelFrames) channelFrames.Dequeue();
+        }
+
+        /// <summary>The region a channel message was sent with, or null when that cannot be proven. The radio gives the text and, separately, the raw packets.
+        /// The text is packed again the way the sender's radio did it; only a packet with exactly the same bytes is taken to be this message.</summary>
+        string ProveScope(string channel, IncomingMessage m)
+        {
+            byte[] secret = RegionKit.OpenSecret(channel);
+            if (secret == null || m.Raw == null || m.Raw.Length == 0 || channelFrames.Count == 0) return null;
+            for (byte kind = 0; kind < 4; kind++)
+            {
+                byte[] want = RegionKit.MakeChannelText(secret, m.Timestamp, kind, m.Raw);
+                foreach (byte[] f in channelFrames)
+                {
+                    byte[] p = RegionKit.ChannelTextPayload(f);
+                    if (p.Length != want.Length) continue;
+                    int diff = 0;
+                    for (int i = 0; i < p.Length; i++) diff |= p[i] ^ want[i];
+                    if (diff == 0) return RegionKit.PacketScope(f, KnownRegions != null ? KnownRegions() : RegionKit.Published);
+                }
+            }
+            return null;
+        }
+
         bool regionKnown, regionDefaultOk;
         string regionDefault;
         bool? gpsOn;
@@ -25,7 +58,7 @@ namespace MeshDos
         public string RegionDefault { get { return regionDefault; } }
         public bool? GpsOn { get { return gpsOn; } }
 
-        void ForgetExtras() { regionKnown = false; regionDefaultOk = false; regionDefault = null; gpsOn = null; scopeResets = 0; }
+        void ForgetExtras() { regionKnown = false; regionDefaultOk = false; regionDefault = null; gpsOn = null; scopeResets = 0; channelFrames.Clear(); }
 
         /// <summary>Reads what the pages need but the handshake does not: the default region and whether the GPS is on. Only questions, no changes.</summary>
         public void ReadExtras()

@@ -719,6 +719,7 @@ namespace MeshDos
         public int TripMs;                      // round trip when Delivered
         public int Attempt;                     // 0-based
         public string Error = "";
+        public string Scope;                    // received channel texts: region of the packet, "*" = none, "?" = not in the list, null = not proven
     }
 
     public sealed class Conversation
@@ -841,6 +842,7 @@ namespace MeshDos
 
         // Regions (scopes), channels and the place of this radio: see SessionRegions.cs. All but ReadExtras change something on the radio.
         Func<Conversation, string> ScopeOf { get; set; }
+        Func<IEnumerable<string>> KnownRegions { get; set; }    // names to look for in overheard packets; null = the published ones
         bool RegionsSupported { get; }          // the firmware can limit a message to a region
         bool RegionKnown { get; }               // the default region was read
         bool RegionDefaultSupported { get; }

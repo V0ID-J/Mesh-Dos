@@ -641,7 +641,12 @@ namespace MeshDos
             }
             List<byte> raw = new List<byte>();
             raw.Add((byte)((type << 2) | route));
-            if (route == 0 || route == 3) { raw.AddRange(nextCodes ?? Rand(4)); nextCodes = null; }
+            if (route == 0 || route == 3)
+            {
+                byte[] codes = Rand(4);
+                if (nextCodes != null) codes = nextCodes; else if (route == 0 && payload.Length > 1) codes = CodesFor(RegionKit.Published[payload[1] % RegionKit.Published.Length], (byte)type, payload);
+                raw.AddRange(codes); nextCodes = null;
+            }
             raw.Add((byte)(((hashSize - 1) << 6) | hops));
             raw.AddRange(path);
             raw.AddRange(payload);
@@ -690,6 +695,15 @@ namespace MeshDos
             return p.ToArray();
         }
 
+        // Public is a mix, as around Lake Ontario: mostly without a region, some from Toronto, some local, one with a name nobody published
+        static readonly string[] PublicRegions = { null, "yyz", "wny", null, "onny", null, "secret-valley", "can" };
+        int arrived;
+        static byte[] CodesFor(string region, byte type, byte[] payload)
+        {
+            ushort c = RegionKit.TransportCode(RegionKit.RegionKey(region), type, payload);
+            return new byte[] { (byte)c, (byte)(c >> 8), 0, 0 };
+        }
+
         void ArriveChannel(int idx, string sender, string text, int hops)
         {
             if (chanName[idx].Length == 0) return;
@@ -697,8 +711,14 @@ namespace MeshDos
             List<byte> pl = new List<byte>();
             pl.Add((byte)(0x31 + idx * 41)); pl.AddRange(Rand(2));
             pl.AddRange(Rand(16 * Math.Min(4, 1 + Encoding.UTF8.GetByteCount(full) / 16)));
-            Rx(5, 1, hops, 1, pl.ToArray());
-            QMsg q = QChan(idx, full, DevTime() - (uint)R.Next(0, 3), hops);
+            // the same packet a real radio would make, so the app can recognize the message again
+            uint ts = DevTime() - (uint)R.Next(0, 3);
+            byte[] open = RegionKit.OpenSecret(chanName[idx]);
+            if (open != null) pl = new List<byte>(RegionKit.MakeChannelText(open, ts, 0, Utf8Cut(full, 160)));
+            string region = idx == 0 ? PublicRegions[arrived++ % PublicRegions.Length] : idx == 1 ? "wny" : idx == 2 ? null : "us-ny";
+            if (region != null) { nextCodes = CodesFor(region, 5, pl.ToArray()); Rx(5, 0, hops, 1, pl.ToArray()); }
+            else Rx(5, 1, hops, 1, pl.ToArray());
+            QMsg q = QChan(idx, full, ts, hops);
             q.Snr4 = (int)Math.Round(lastSnr * 4);
             AddQ(q);
             Out(new byte[] { 0x83 });

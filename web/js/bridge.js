@@ -52,7 +52,7 @@
 //   message        { conv, msg }     a new message (incoming or outgoing). The page adds or replaces by msg.id
 //   messageUpdate  { conv, msg }     the delivery state changed
 //       msg        { id, outgoing, sender, text, time (ms), state: received|queued|sending|sent|delivered|noack|failed,
-//                    snr, hops, tripMs, attempt, error }
+//                    snr, hops, tripMs, attempt, error, scope: region a received channel text came with: "*" none, name, "?" not in the list, null not known }
 //   scan           { address, name, rssi, paired, meshcore }     scanError { text }
 //   heard          { utc, snr, rssi, kind, fp, hops, nodes: [node, ...] }  sender side first, this radio last
 //                      fp = fingerprint of the payload, the same for every repeat of one packet. hops = repeaters passed
@@ -62,7 +62,7 @@
 //   reach          { all: bool, links: [ { a, b (12 hex each, a < b), first, last (unix seconds, null = not known), times (packets and traces that used it),
 //                    snr (last measured dB or null), best (dB or null), src: [heard|route|trace, ...], guess: bool } ] }
 //                      all = true: the whole book, replaces what the page has. Otherwise only new and changed links.
-//   packets        [ { seq, time, tx, code, name, summary, hex, redacted } ]   new ones only
+//   packets        [ { seq, time, tx, code, name, summary, hex, redacted, scope (as above, for overheard flood packets) } ]   new ones only
 
 const wv = window.chrome && window.chrome.webview;
 const handlers = new Map();

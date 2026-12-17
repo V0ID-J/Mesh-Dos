@@ -23,7 +23,7 @@ const DEFAULT_UI = {
   reach: { within: 0, repeatersOnly: false, view: null },
   waves: { minutes: 10 },
   contacts: { filter: 'all', sort: 'recent' },
-  drafts: {}, lastConv: '', muted: {}, hidden: {}, regionsRecent: [], lastLoc: null, emoji: [],
+  drafts: {}, lastConv: '', muted: {}, hidden: {}, regionsRecent: [], regionsKnown: [], lastLoc: null, emoji: [],
   repeats: {},          // conv id|time of an own channel message -> how often a repeat was heard (repeats.js)
 };
 
@@ -92,6 +92,7 @@ function mergeUi(u) {
   for (const k of ['repeats', 'drafts', 'muted', 'hidden']) out[k] = u[k] && typeof u[k] === 'object' && !Array.isArray(u[k]) ? { ...u[k] } : {};
   if (!Array.isArray(out.emoji)) out.emoji = [];
   out.regionsRecent = (Array.isArray(out.regionsRecent) ? out.regionsRecent : []).filter(x => typeof x === 'string').slice(0, 8);
+  out.regionsKnown = (Array.isArray(out.regionsKnown) ? out.regionsKnown : []).filter(x => typeof x === 'string').slice(0, 40);
   if (!out.lastLoc || typeof out.lastLoc.lat !== 'number' || typeof out.lastLoc.lon !== 'number') out.lastLoc = null;
   return out;
 }

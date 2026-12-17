@@ -9,6 +9,7 @@ import { go, openConnectPanel } from '../nav.js';
 import { repeatsOf, forgetRepeats } from '../repeats.js';
 import { buildReply, parseReply, buildMention, splitMentions, mentionsMe, buildLocation, parseLocation, buildCard, parseCard, previewText } from '../msgkit.js';
 import { emojiPicker } from '../emoji.js';
+import { scopeChip, scopeName, scopeWords, tally } from '../regions.js';
 import { scopeDialog, joinDialog, leaveChannel, scopeInfo } from '../channels.js';
 
 let root, els = {}, openId = '', query = '', filter = 'all', visible = false;
@@ -20,6 +21,7 @@ let mention = null;                        // { items, at, i } while the name li
 let roomBusy = false, hiddenOpen = false;
 const hiddenSet = () => S.ui.hidden || (S.ui.hidden = {});
 const isHid = id => !!(S.ui.hidden && S.ui.hidden[id]);
+let only = null;                           // { conv, scope }: show only messages that came with this region
 const mentioned = new Set();               // chats with an unread message that names me (this session)
 const muted = () => S.ui.muted || (S.ui.muted = {});
 const myName = () => (S.self && S.self.name) || '';
@@ -62,7 +64,7 @@ export function init(el) {
   els.mentionList = h('div.mention-list', { hidden: true, role: 'listbox', aria: { label: 'People to mention' }, data: { testid: 'mention-list' } });
   els.box = h('div.composer-box', els.attach, els.emojiBtn, els.input, els.left, els.send);
   els.composer = h('div.composer');
-  els.thread = h('div.thread-pane', { data: { testid: 'thread' } }, els.head, els.findBar, els.roomBar, h('div.thread-body', els.scroll, els.jump), els.composer);
+  els.thread = h('div.thread-pane', { data: { testid: 'thread' } }, els.head, els.findBar, els.roomBar, els.only = h('div.only-bar', { hidden: true, role: 'status', data: { testid: 'only-bar' } }), h('div.thread-body', els.scroll, els.jump), els.composer);
   const touched = () => { if (peek) { peek = false; markRead(); } };
   els.thread.addEventListener('pointerdown', touched); els.thread.addEventListener('keydown', touched); els.thread.addEventListener('wheel', touched, { passive: true });
   els.blank = h('div.thread-pane.blank');
@@ -295,6 +297,7 @@ function drawHead() {
     avatar(personOf(c)),
     h('div.thread-title', h('h2', { title: c.title }, c.title, quiet && h('span.quiet-mark', { title: 'Muted' }, icon('mute'))), h('p', sub, c.isChannel && scopeTag(c))),
     p && !p.missing && p.hasPos ? iconBtn('pin', 'Show on map', () => showOnMap(p.key), { class: 'wide-only' }) : '',
+    c.isChannel ? iconBtn('filter', 'Show by region', e => pickOnly(e.currentTarget, c), { data: { testid: 'only-btn' } }) : '',
     iconBtn('search', 'Find in this chat (Ctrl+F)', () => openFind(), { data: { testid: 'find-btn' }, aria: { pressed: String(findOn) } }),
     iconBtn('info', detailsOn ? 'Hide details' : 'Show details', () => detailsOn ? closeDetails() : openDetails(null), { data: { testid: 'chat-details-btn' }, aria: { label: 'Details', pressed: String(detailsOn) } }),
     iconBtn('more', 'More', e => menu(e.currentTarget, [
@@ -432,7 +435,9 @@ function drawMsgs() {
   // the count becomes a message once, so that the line stays where it is when more arrives
   if (firstUnread && firstUnread.n && t.loaded) { const x = t.list.filter(m => !m.outgoing).slice(-firstUnread.n)[0]; firstUnread = x ? { id: x.id } : null; }
   const mark = firstUnread && firstUnread.id !== undefined ? t.list.find(m => m.id === firstUnread.id) : null;
+  const pickScope = only && only.conv === openId ? only : null;
   for (const m of t.list) {
+    if (pickScope && !m.outgoing && (m.scope || null) !== pickScope.scope) continue;
     const d = dayName(m.time);
     if (d !== day) { items.push({ k: 'd' + d, day: d }); day = d; prev = null; }
     if (mark && m === mark) { items.push({ k: 'new', line: true }); prev = null; }
@@ -448,9 +453,27 @@ function drawMsgs() {
   if (drawnFor !== openId && t.loaded) { drawnFor = openId; toEnd(); }
   else if (atEnd) els.scroll.scrollTop = els.scroll.scrollHeight;
   else if (before.first && els.msgs.firstChild !== before.first && els.scroll.scrollHeight > before.height && before.top < 200) els.scroll.scrollTop = before.top + els.scroll.scrollHeight - before.height;
+  drawOnly(t, c);
   drawJump();
   drawFind();
   if (detailsOn && shownMsg) drawMsgDetails();
+}
+
+/** The bar above the messages while only one region is shown. */
+function drawOnly(t, c) {
+  const on = only && only.conv === openId && c && c.isChannel;
+  els.only.hidden = !on;
+  if (!on) return;
+  const all = t.list.filter(m => !m.outgoing), hit = all.filter(m => (m.scope || null) === only.scope).length;
+  els.only.replaceChildren(icon('filter'), h('span', { data: { testid: 'only-text' } }, 'Only ', h('b', only.scope ? scopeName(only.scope) : 'region not known'), ': ' + hit + ' of ' + plural(all.length, 'received message') + (t.more ? ' loaded' : '') + '. Your own are always shown.'),
+    h('button.btn.small', { data: { testid: 'only-off' }, onclick: () => { only = null; drawMsgs(); toEnd(); } }, 'Show all'));
+}
+function pickOnly(anchor, c) {
+  const list = thread(c.id).list.filter(m => !m.outgoing), counts = tally(list);
+  menu(anchor, [
+    { label: 'All messages', checked: !(only && only.conv === c.id), hint: plural(list.length, 'message') + ' received', testid: 'only-all', run: () => { only = null; drawMsgs(); toEnd(); } },
+    ...counts.map(([s, n]) => ({ label: s ? 'Only ' + scopeName(s) : 'Region not known', checked: !!only && only.conv === c.id && only.scope === s, hint: plural(n, 'message'), testid: 'only-' + (s === '*' ? 'none' : s === '?' ? 'unknown' : s || 'null'), run: () => { only = { conv: c.id, scope: s }; drawMsgs(); toEnd(); } })),
+  ], { testid: 'only-menu', label: 'Show by region' });
 }
 
 function stateWords(m) {
@@ -499,7 +522,7 @@ function bubble(m, joined, c, last) {
       : m.outgoing && rep ? [repeatsLine(rep), rep === 'none' && sendAgain(m), open && h('div.msg-state', { data: { testid: 'msg-state' } }, stateWords(m) + '. Channels do not confirm who received it.')]
       : m.outgoing && (open || last) ? h('div.msg-state', { data: { testid: 'msg-state' } }, stateWords(m) + (m.state === 'sent' && c && c.isChannel ? '. Channels do not confirm who received it.' : ''))
         // how a received message got here, always under its bubble: "Direct" or "2 repeaters away"
-        : !m.outgoing ? h('div.msg-state.msg-hops', { data: { testid: 'msg-hops' }, title: hopsKnown(m) ? 'How many repeaters passed this message on' : 'The radio gives no count for messages that come over a saved route' }, icon('route'), cameText(m)) : null);
+        : !m.outgoing ? h('div.msg-state.msg-hops', { data: { testid: 'msg-hops' }, title: hopsKnown(m) ? 'How many repeaters passed this message on' : 'The radio gives no count for messages that come over a saved route' }, icon('route'), cameText(m), c && c.isChannel && m.scope && scopeChip(m.scope, 'msg-scope')) : null);
 }
 /** Under your own channel messages: how often a repeater was heard passing it on. */
 function repeatsLine(r) {
@@ -1022,6 +1045,7 @@ function drawMsgDetails() {
       m.outgoing && m.attempt > 0 ? fact('Tries', String(m.attempt + 1)) : null,
       !m.outgoing ? fact('Signal', snrBadge(m.snr), 'How clearly your radio heard the last step') : null,
       !m.outgoing ? fact('Came', cameText(m)) : null,
+      !m.outgoing && c && c.isChannel ? fact('Region', [scopeName(m.scope), h('small', ' ' + scopeWords(m.scope))]) : null,
       fact('Length', plural(byteLen(m.text), 'byte'))),
     h('div.panel-actions', h('button.btn', { onclick: () => copy(m.text, 'Message') }, icon('copy'), 'Copy text'),
       full && full.hasPos ? h('button.btn', { onclick: () => showOnMap(full.key) }, icon('pin'), 'Map') : '',

@@ -202,6 +202,69 @@ namespace MeshDos
             Ok("join: a full radio says so", !r.Ok && r.Text.Contains("taken"));
         }
 
+        static byte[] Air(int route, byte type, string region, byte[] payload, params byte[] path)
+        {
+            var o = new List<byte> { 0x88, 20, 0xB0, (byte)((type << 2) | route) };
+            if (route == 0 || route == 3)
+            {
+                int code = region == null ? 0 : RegionKit.TransportCode(RegionKit.RegionKey(region), type, payload);
+                o.Add((byte)code); o.Add((byte)(code >> 8)); o.Add(0); o.Add(0);
+            }
+            o.Add((byte)path.Length); o.AddRange(path); o.AddRange(payload);
+            return o.ToArray();
+        }
+
+        static byte[] ChannelMsg(int index, uint ts, string text)
+        {
+            var o = new List<byte> { 17, 20, 0, 0, (byte)index, 1, 0 };
+            U32(o, ts); o.AddRange(Encoding.UTF8.GetBytes(text));
+            return o.ToArray();
+        }
+
+        static void ReceivedScope()
+        {
+            byte[] text = Encoding.UTF8.GetBytes("Jay: hi wny"), wny = RegionKit.HashtagSecret("#wny");
+            // computed with OpenSSL: channel hash, HMAC, AES-128-ECB
+            byte[] packet = RegionKit.MakeChannelText(wny, 1700000000, 0, text);
+            Eq("channel packet: the same bytes as the firmware's recipe", "809c1f9febe9d7ecbf6de1a5ff63d6b5f05277", HexOf(packet));
+            string[] names = RegionKit.Published;
+            Eq("scope of a packet: none", "*", RegionKit.PacketScope(Air(1, 5, null, packet, 1, 2), names));
+            Eq("scope of a packet: code 0 counts as none", "*", RegionKit.PacketScope(Air(0, 5, null, packet), names));
+            foreach (string n in names) Eq("scope of a packet: " + n, n, RegionKit.PacketScope(Air(0, 5, n, packet, 7), names));
+            Eq("scope of a packet: works for announcements, too", "yyz", RegionKit.PacketScope(Air(0, 4, "yyz", new byte[110], 7, 8, 9), names));
+            Eq("scope of a packet: a name that is not in the list", "?", RegionKit.PacketScope(Air(0, 5, "secret-valley", packet), names));
+            Eq("scope of a packet: direct packets have none", null, RegionKit.PacketScope(Air(2, 5, null, packet), names));
+            Eq("scope of a packet: direct with codes", null, RegionKit.PacketScope(Air(3, 5, "wny", packet), names));
+            foreach (byte[] bad in new[] { null, new byte[0], new byte[] { 0x88, 1, 2, 0x14 }, new byte[] { 0x88, 1, 2, 0x14, 1, 2, 3, 4, 0xC1, 1 }, new byte[] { 0x88, 1, 2, 0x15, 63, 1 } }) Eq("scope of a packet: damaged", null, RegionKit.PacketScope(bad, names));
+
+            var e = new Env(); e.D.Code = 14; e.D.Slots[1] = "#wny"; e.D.Slots[2] = "Club"; e.Connect();
+            Func<int, string, ChatMessage> last = delegate(int i, string name) { return e.S.Find("g:" + i + ":" + name).Messages.Last(); };
+            uint ts = 1700000000;
+            Action<byte[], byte[]> arrive = delegate(byte[] air, byte[] msg) { if (air != null) e.L.Push(air); e.D.Inbox.Enqueue(msg); e.L.Push(new byte[] { 0x83 }); e.L.Pump(); };
+            arrive(Air(0, 5, "wny", packet, 1), ChannelMsg(1, ts, "Jay: hi wny"));
+            Eq("message: region proven", "wny", last(1, "#wny").Scope);
+            packet = RegionKit.MakeChannelText(wny, ts + 1, 0, text);
+            arrive(Air(1, 5, null, packet, 1), ChannelMsg(1, ts + 1, "Jay: hi wny"));
+            Eq("message: sent without a region", "*", last(1, "#wny").Scope);
+            packet = RegionKit.MakeChannelText(wny, ts + 2, 0, Encoding.UTF8.GetBytes("Ann: Grüße \U0001F44D from the other side of the lake"));
+            arrive(Air(0, 5, "yyz", packet), ChannelMsg(1, ts + 2, "Ann: Grüße \U0001F44D from the other side of the lake"));
+            Eq("message: long text with signs from other languages", "yyz", last(1, "#wny").Scope);
+            arrive(Air(0, 5, "wny", RegionKit.MakeChannelText(wny, ts + 3, 0, text)), ChannelMsg(1, ts + 3, "Jay: hi wnz"));
+            Eq("message: another text at the same time is not taken for it", null, last(1, "#wny").Scope);
+            arrive(Air(0, 5, "wny", RegionKit.MakeChannelText(wny, ts + 4, 0, text)), ChannelMsg(1, ts + 5, "Jay: hi wny"));
+            Eq("message: another time is not taken for it", null, last(1, "#wny").Scope);
+            arrive(null, ChannelMsg(1, ts + 6, "Jay: waited on the radio"));
+            Eq("message: no packet overheard, no claim", null, last(1, "#wny").Scope);
+            byte[] pub = RegionKit.MakeChannelText(RegionKit.PublicSecret(), ts + 7, 0, text);
+            arrive(Air(0, 5, "can", pub, 3), ChannelMsg(0, ts + 7, "Jay: hi wny"));
+            Eq("message: Public", "can", last(0, "Public").Scope);
+            arrive(Air(0, 5, "wny", RegionKit.MakeChannelText(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }, ts + 8, 0, text)), ChannelMsg(2, ts + 8, "Jay: hi wny"));
+            Eq("message: a channel with its own key stays unknown", null, last(2, "Club").Scope);
+            e.S.KnownRegions = delegate { return new[] { "wny", "secret-valley" }; };
+            arrive(Air(0, 5, "secret-valley", RegionKit.MakeChannelText(wny, ts + 9, 0, text)), ChannelMsg(1, ts + 9, "Jay: hi wny"));
+            Eq("message: a name the owner added", "secret-valley", last(1, "#wny").Scope);
+        }
+
         static void MyLocation()
         {
             var e = Scoped(14, null);

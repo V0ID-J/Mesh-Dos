@@ -897,6 +897,7 @@ namespace MeshDos
                     break;
                 case 0x88:
                     {
+                        KeepChannelFrame(f);
                         HeardPath h;
                         if (!RouteKit.TryHeard(f, Now(), out h)) break;
                         heard.Add(h);
@@ -1232,6 +1233,7 @@ namespace MeshDos
             cm.Outgoing = false; cm.Sender = sender; cm.Text = text; cm.Timestamp = m.Timestamp;
             cm.Local = UniqueLocal(conv, LocalNow());
             cm.State = MsgState.Received; cm.Snr = m.Snr; cm.Hops = m.Hops;
+            if (m.IsChannel) cm.Scope = ProveScope(conv.Title, m);
             if (!seen[conv.Id].Add(MsgKey(conv, cm))) return;
             AddMessage(conv, cm);
             conv.Unread++;

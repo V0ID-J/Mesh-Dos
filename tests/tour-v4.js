@@ -104,14 +104,33 @@ async function region(p) {
   await page(5); await tap('settings-regions'); await tap('region-none'); await tap('region-save'); await appears(T('confirm-ok')); await tap('confirm-ok'); await until(() => !S.regions.default, 8000, 'everywhere again');
 }
 
+async function seeScopes(p) {
+  await openConv('g:0:Public');
+  const have = () => new Set($$(T('msg-scope')).map(e => e.dataset.scope));
+  await until(() => have().size >= 2 && have().has('*'), 150000, 'messages with and without a region in Public');
+  const n = $$('.msg.in').length; await pic(p + '-scopes-in-chat');
+  ok('scopes: the tag explains itself', /Sent with/.test($(T('msg-scope') + ':not(.none)').title || ''), $(T('msg-scope')).title);
+  await tap('only-btn'); await appears(T('only-menu')); await pic(p + '-scopes-menu');
+  const one = [...have()].find(s => s !== '*' && s !== '?') || '*';
+  await tap('only-' + (one === '*' ? 'none' : one)); await appears(T('only-bar')); await wait(300);
+  ok('scopes: only ' + one, $$('.msg.in').length < n && $$('.msg.in ' + T('msg-scope')).every(e => e.dataset.scope === one) && $$('.msg.in').length === $$('.msg.in ' + T('msg-scope')).length, text(T('only-bar')));
+  await pic(p + '-scopes-only'); await tap('only-off'); await wait(200); ok('scopes: all again', $$('.msg.in').length >= n && gone(T('only-bar')));
+  await click('.msg.in .bubble'); await hover('.msg.in .bubble'); await click('.msg.in .msg-tools button:last-child'); await appears(T('msg-details')); ok('scopes: the details name the region', /Region/.test(text(T('msg-details')))); await pic(p + '-scopes-details'); await key('Escape');
+  await page(6); await appears(T('wave-scopes')); $(T('wave-scopes')).scrollIntoView({ block: 'center' }); await wait(400);
+  ok('scopes: Waves counts them', $$(T('wave-scope')).length >= 2 && /%/.test(text(T('wave-scopes'))), text(T('wave-scopes'))); await pic(p + '-scopes-heard');
+  await page(5); await tap('settings-regions'); await wait(200); await put(T('known-input'), 'secret-valley'); await tap('known-add'); await wait(300);
+  ok('scopes: a name can be added', S.ui.regionsKnown.includes('secret-valley') && has(T('known-remove') + '[data-region=secret-valley]')); $(T('regions-known')).scrollIntoView({ block: 'center' }); await wait(200); await pic(p + '-regions-known');
+  await put(T('known-input'), 'no good!'); await tap('known-add'); ok('scopes: a wrong name is refused', text(T('known-error')).length > 5);
+}
+
 const part = async (name, fn) => { try { await fn(); await log('part done: ' + name); } catch (e) { faults.push(name + ': ' + (e.message || e)); await log('FAULT ' + name + ': ' + (e.stack || e)); await shot('zz-' + name.replace(/\W+/g, '-')); for (let i = 0; i < 5 && (has('.dialog') || has('.popover')); i++) { await key('Escape'); await wait(200); } } };
 await until(() => document.documentElement.dataset.ready === '1', 15000);
 await tap('start-demo'); await until(() => $('.chip-conn.ready'), 40000, 'the demo'); await theme('light'); await wait(1500);
 await part('scope', () => scope('light')); await part('join', () => join('light')); await part('keyed', keyed); await part('leave', () => leave('light')); await part('hide', () => hide('light'));
-await part('location', () => location('light')); await part('region', () => region('light'));
-await theme('dos-blue'); await part('dos', async () => { await openConv(conv('#wny').id); await tap('scope-tag'); await appears(T('scope-input')); await pic('dosblue-scope'); await key('Escape'); await page(4); $(T('card-location')).scrollIntoView({ block: 'center' }); await pic('dosblue-location'); });
+await part('location', () => location('light')); await part('region', () => region('light')); await part('see scopes', () => seeScopes('light'));
+await theme('dos-blue'); await part('dos', async () => { await openConv(conv('#wny').id); await tap('scope-tag'); await appears(T('scope-input')); await pic('dosblue-scope'); await key('Escape'); await page(4); $(T('card-location')).scrollIntoView({ block: 'center' }); await pic('dosblue-location'); await openConv('g:0:Public'); await pic('dosblue-scopes-in-chat'); await page(6); $(T('wave-scopes')).scrollIntoView({ block: 'center' }); await wait(300); await pic('dosblue-scopes-heard'); });
 await size(480, 800); await theme('light');
-await part('narrow', async () => { await openConv(conv('#wny').id); await pic('narrow-chat'); await tap('scope-tag'); await appears(T('scope-input')); await pic('narrow-scope'); await key('Escape'); await wait(200); await tap('chat-back'); await tap('new-chat'); await tap('join-channel'); await appears(T('join-input')); await pic('narrow-join'); await key('Escape'); });
+await part('narrow', async () => { await openConv('g:0:Public'); await pic('narrow-scopes-in-chat'); await tap('chat-back'); await openConv(conv('#wny').id); await pic('narrow-chat'); await tap('scope-tag'); await appears(T('scope-input')); await pic('narrow-scope'); await key('Escape'); await wait(200); await tap('chat-back'); await tap('new-chat'); await tap('join-channel'); await appears(T('join-input')); await pic('narrow-join'); await key('Escape'); });
 const rep = await report();
 for (const e of rep.errors) faults.push('page error: ' + e);
 await log('commands answered with a problem: ' + JSON.stringify(rep.problems));

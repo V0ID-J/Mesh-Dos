@@ -14,6 +14,8 @@
 //   * trace has target (the name) and targetKey. The page plays all sounds through the command "sound"; the app only flashes the taskbar.
 //   * device.clockUtc is sent again only when the clock drifts by more than 2 s; the page counts on from there.
 //   * reach: links between two nodes that were really seen (ReachBook). The demo has its own book that is never written to disk.
+//   * msg and packets have the field scope: "*" = sent without a region, a name, "?" = a region that is not in the list, null = not known.
+//     For a message it is given only when a raw packet with exactly the same bytes was overheard (Session.ProveScope). Nothing is decrypted.
 //   * contacts have the extra field room (rooms only): {open: logged in now, saved: the password is remembered}. Passwords never go to the page.
 //   * Events are only sent after the page said hello; hello makes the bridge send everything once more.
 using System;
@@ -58,6 +60,7 @@ namespace MeshDos
         readonly bool persistBook;
         readonly ReachBook reachReal, reachDemo;
         readonly RoomVault vaultReal, vaultDemo;
+        readonly ScopeBook scopeBook;                   // regions of received messages; the demo never gets in
         ReachBook reach;
         bool reachAll;                                  // the page needs the whole book, not only what is new
 
@@ -93,6 +96,8 @@ namespace MeshDos
             reachReal = new ReachBook(dataDir); reachDemo = new ReachBook(null);
             vaultReal = new RoomVault(dataDir); vaultDemo = new RoomVault(null);
             reach = reachReal;
+            scopeBook = new ScopeBook(dataDir);
+            session.KnownRegions = KnownRegions;
             session.Changed += delegate { dirty = true; };
             // a new connection state goes out at once: a connection that fails right away would otherwise never show "Connecting"
             session.StateChanged += delegate { dirty = true; if (pageReady) Part("state", StateData()); };
@@ -178,7 +183,7 @@ namespace MeshDos
                 "id", m.Id, "outgoing", m.Outgoing, "sender", m.Sender ?? "", "text", m.Text ?? "",
                 "time", UnixMs(m.Local), "state", StateName(m.State), "snr", D(m.Snr),
                 "hops", m.Hops < 0 ? null : (object)m.Hops, "tripMs", m.State == MsgState.Delivered ? (object)m.TripMs : null,
-                "attempt", m.Attempt, "error", Nul(m.Error));
+                "attempt", m.Attempt, "error", Nul(m.Error), "scope", m.Outgoing ? null : m.Scope ?? (session.IsDemo ? null : scopeBook.Get(m.Local)));
         }
 
         object StateData()
@@ -301,6 +306,32 @@ namespace MeshDos
             }
         }
 
+        string[] known;
+        string knownSig;
+        /// <summary>Names to look for in overheard packets: the published ones, those the owner added, chose or used, and the default of the radio.</summary>
+        IEnumerable<string> KnownRegions()
+        {
+            var list = new List<string>(RegionKit.Published);
+            var more = new List<string>(Scopes.Values);
+            if (session.RegionDefault != null) more.Add(session.RegionDefault);
+            Dictionary<string, object> page = ui.ForPage();
+            foreach (string key in new[] { "regionsKnown", "regionsRecent" })
+            {
+                object o;
+                var l = page.TryGetValue(key, out o) ? o as List<object> : null;
+                if (l != null) foreach (object x in l) if (x is string) more.Add((string)x);
+            }
+            string sig = string.Join(",", more);
+            if (sig == knownSig) return known;
+            foreach (string s in more)
+            {
+                string name, why;
+                if (list.Count < 60 && RegionKit.TryRegion(s, out name, out why) && name != "*" && !list.Contains(name)) list.Add(name);
+            }
+            known = list.ToArray(); knownSig = sig;
+            return known;
+        }
+
         RoomVault Vault { get { return session.IsDemo ? vaultDemo : vaultReal; } }
 
         object RoomData(Contact c)
@@ -418,6 +449,7 @@ namespace MeshDos
         void OnReceived(Conversation c, ChatMessage m)
         {
             dirty = true;
+            if (m.Scope != null && !session.IsDemo && settings.SaveHistory) scopeBook.Put(m.Local, m.Scope);
             if (pageReady) Emit("message", Json.O("conv", c.Id, "msg", Msg(m)));
             if (!host.Focused)
             {
@@ -468,6 +500,7 @@ namespace MeshDos
             }
             if (now - lastTraceEnd < 6500) dirty = true;           // "wait a few seconds between traces" ends without any event from the session
             reachReal.Tick(now);
+            scopeBook.Tick(now);
             Flush(false);
         }
 
@@ -571,7 +604,7 @@ namespace MeshDos
             {
                 PacketEntry p = all[i];
                 list.Add(Json.O("seq", p.Seq, "time", Math.Round(UnixMs(p.Time) / 1000.0, 3), "tx", p.Tx, "code", (int)p.Code,
-                    "name", p.Name ?? "", "summary", p.Summary ?? "", "hex", Hex(p.Data), "redacted", p.Redacted));
+                    "name", p.Name ?? "", "summary", p.Summary ?? "", "hex", Hex(p.Data), "redacted", p.Redacted, "scope", p.Tx || p.Code != 0x88 ? null : RegionKit.PacketScope(p.Data, KnownRegions())));
             }
             lastPacketSeq = all[all.Count - 1].Seq;
             Emit("packets", list);
@@ -925,12 +958,14 @@ namespace MeshDos
                 var all = new List<Conversation>(session.Conversations);
                 foreach (Conversation c in all) if (!session.ClearHistory(c)) ok = false;
                 if (!store.DeleteAllHistory()) ok = false;
+                scopeBook.ForgetAll(); scopeBook.Save();
                 dirty = true;
                 Reply(id, ok, ok ? "All chats were cleared on this PC." : "Some saved chats could not be deleted. Close other programs that use them and try again.", null);
                 return;
             }
             Conversation one = session.Find(a.Str("conv", null));
             if (one == null) { Reply(id, false, "I cannot find that chat.", null); return; }
+            foreach (ChatMessage m in one.Messages) scopeBook.Forget(m.Local);
             bool done = session.ClearHistory(one);
             dirty = true;
             Reply(id, done, done ? "Chat cleared on this PC." : "The saved chat could not be deleted. Close other programs that use it and try again.", null);
@@ -1115,6 +1150,7 @@ namespace MeshDos
             StopScan();
             try { SaveBook(); } catch (Exception) { }
             reachReal.Save();
+            scopeBook.Save();
             try { store.SaveSettings(settings); } catch (Exception) { }
             try { session.Closing(); } catch (Exception) { }
             closed = true;

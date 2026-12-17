@@ -960,6 +960,27 @@ namespace MeshDos
             Ok("loc.share: on and off", IsOk(Cmd("loc.share", Json.O("on", false))) && WaitFor(delegate { return !(bool)Last("self")["shareLoc"]; }, 2000) && IsOk(Cmd("loc.share", Json.O("on", true))) && WaitFor(delegate { return (bool)Last("self")["shareLoc"]; }, 2000));
             Ok("loc.share: needs an answer", IsNo(Cmd("loc.share", Json.O())));
             Ok("loc.set: back home", IsOk(Cmd("loc.set", Json.O("lat", lat, "lon", lon))));
+            // regions of what came in: the demo sends real packets, so most channel messages can be proven
+            var got = Events("message").Cast<Dictionary<string, object>>().Where(m => ((string)m["conv"]).StartsWith("g:", StringComparison.Ordinal)).Select(m => (Dictionary<string, object>)m["msg"]).Where(m => !(bool)m["outgoing"]).ToList();
+            Ok("msg.scope: every message has the field", got.Count > 0 && got.All(m => m.ContainsKey("scope")));
+            Ok("msg.scope: proven for messages that came over the air (" + got.Count(m => m["scope"] is string) + " of " + got.Count + ")", WaitFor(delegate { return Events("message").Cast<Dictionary<string, object>>().Any(m => ((Dictionary<string, object>)m["msg"])["scope"] is string); }, 40000));
+            var seenScopes = new HashSet<string>(Events("packets").Cast<List<object>>().SelectMany(l => l).Cast<Dictionary<string, object>>().Select(p => p["scope"] as string).Where(s => s != null));
+            Ok("packets.scope: with and without a region (" + string.Join(" ", seenScopes) + ")", seenScopes.Contains("*") && seenScopes.Count > 1);
+            Ok("packets.scope: the demo leaves no file", !File.Exists(Path.Combine(dir, "scopes.json")));
+            string d3 = Tmp2();
+            var sb1 = new ScopeBook(d3);
+            var when = new DateTime(2026, 12, 17, 9, 0, 0);
+            sb1.Put(when, "wny"); sb1.Put(when.AddSeconds(1), "*"); sb1.Put(when.AddSeconds(2), "?"); sb1.Put(when.AddSeconds(3), "<b>bad</b>"); sb1.Save();
+            var sb2 = new ScopeBook(d3);
+            Ok("scope book: kept over a restart, nonsense refused", sb2.Get(when) == "wny" && sb2.Get(when.AddSeconds(1)) == "*" && sb2.Get(when.AddSeconds(2)) == "?" && sb2.Get(when.AddSeconds(3)) == null);
+            sb2.Forget(when); sb2.Save();
+            Ok("scope book: forgets a deleted message", new ScopeBook(d3).Get(when) == null && new ScopeBook(d3).Get(when.AddSeconds(1)) == "*");
+            for (int i = 0; i < ScopeBook.Max + 10; i++) sb2.Put(when.AddMinutes(i), "wny");
+            sb2.Save();
+            Ok("scope book: stays small, the newest stay", new ScopeBook(d3).Get(when.AddMinutes(ScopeBook.Max + 9)) == "wny" && new ScopeBook(d3).Get(when.AddMinutes(1)) == null);
+            File.WriteAllText(Path.Combine(d3, "scopes.json"), "{broken");
+            Ok("scope book: a damaged file starts empty", new ScopeBook(d3).Get(when) == null);
+            try { Directory.Delete(d3, true); } catch (Exception) { }
             // saved per channel name, apart from what the page may change
             string d2 = Tmp2();
             var u1 = new UiStore(d2);
