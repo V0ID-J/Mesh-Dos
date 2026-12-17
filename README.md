@@ -13,7 +13,7 @@ MESHDOS is a spin-off of [MeshCore](https://github.com/meshcore-dev/MeshCore) an
 - **Map**: your contacts and repeaters on a street map (US and Canada included), trace a route with signal strength per hop
 - **Reach**: see how far each repeater has been heard, to plan what you can reach
 - **Waves** (Ctrl+6): every packet your radio hears, with its hex and signal
-- **Radio**: name, location (type it in or use this PC's), frequency and power, with a confirm before every change
+- **Radio**: name, location (pick it on the map or type it in), frequency and power, with a confirm before every change
 - **Demo mode**: try everything with a pretend radio. Nothing is sent.
 - Themes: Light, Dark, and DOS blue, green and amber
 
@@ -32,7 +32,7 @@ MESHDOS is a spin-off of [MeshCore](https://github.com/meshcore-dev/MeshCore) an
 3. **Close the MeshCore app on your phone** or turn off Bluetooth there. The radio talks to one device at a time.
 4. **Connect.** Choose **Connect my radio**, pick your radio from the list. If Windows asks for a PIN, type the number shown on the radio's screen.
    Just looking? Choose **Try the demo**.
-5. **Set your location** (optional): Radio page, then My location. Type it in or use this PC's. If the radio's own GPS is on and has a fix, it replaces the typed location.
+5. **Set your location** (optional): Radio page, then My location. Click your spot on the map, type the latitude and longitude, or keep the last known spot. If the radio's own GPS is on and has a fix, it replaces the location you set.
 6. **Join your local channel**: Chats, then **Join a channel…**, type the name (for example `#wny`). Then pick the region for that channel, so your messages stay in your area. Ask your local mesh group which region names their repeaters use.
 
 Next time, the start screen offers **Connect to** your last radio.
