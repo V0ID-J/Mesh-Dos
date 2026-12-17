@@ -1,0 +1,30 @@
+# Build output
+out/
+bin/
+obj/
+*.pdb
+*.exe
+
+# Chat history, contacts and app data (never commit)
+data/
+**/data/
+*.log
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+secrets*.json
+credentials*.json
+
+# Editor / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store

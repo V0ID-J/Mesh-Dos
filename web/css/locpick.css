@@ -1,0 +1,38 @@
+/* picking my location */
+.dialog.locpick { width: min(44rem, 100%); }
+.locpick .dialog-body { gap: .625rem; }
+.lp-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.lp-searchbox { position: relative; flex: 1 1 14rem; }
+.lp-found { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); display: grid; background: var(--surface); border: var(--bw) var(--bs) var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+.lp-place { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem .625rem; text-align: left; min-height: var(--ctl); align-items: center; }
+.lp-place small { color: var(--text-3); }
+.lp-place:hover, .lp-place:focus-visible { background: var(--accent-soft); }
+.lp-none { padding: .5rem .625rem; font-size: var(--t-s); }
+.lp-stage { position: relative; height: clamp(13rem, 38vh, 22rem); border: var(--bw) var(--bs) var(--line-2); border-radius: var(--r); overflow: hidden; background: var(--map-bg); }
+.lp-map { position: absolute; inset: 0; }
+.lp-map:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.lp-cross { position: absolute; inset: 0; pointer-events: none; }
+.lp-cross i { position: absolute; background: var(--map-text); opacity: .55; }
+.lp-cross .a { left: calc(50% - 1px); top: calc(50% - 12px); width: 2px; height: 24px; }
+.lp-cross .b { top: calc(50% - 1px); left: calc(50% - 12px); height: 2px; width: 24px; }
+.lp-zoom { position: absolute; right: .5rem; top: .5rem; display: grid; gap: .25rem; }
+.lp-zoom .btn { min-width: 2rem; font-size: 1.1rem; line-height: 1; }
+.lp-offline { position: absolute; left: .5rem; right: 3rem; bottom: .5rem; margin: 0; display: flex; gap: .4rem; padding: .35rem .5rem; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line-2); color: var(--text-2); font-size: var(--t-s); }
+.lp-offline[hidden] { display: none; }
+.lp-pin { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 3px solid var(--on-accent); box-shadow: 0 0 0 2px var(--accent), 0 1px 5px rgba(0, 0, 0, .5); cursor: grab; }
+.dos .lp-pin { border-radius: 0; }
+.lp-help { margin: 0; font-size: var(--t-s); }
+.lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.lp-read { margin: 0; font-size: var(--t-s); color: var(--text-2); }
+.lp-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.lp-fuzz { display: flex; }
+@media (max-width: 640px) { .lp-fields { grid-template-columns: 1fr; } .lp-stage { height: 12rem; } }
+
+/* the location card and the region section */
+.loc-big { font-weight: 600; color: var(--text); }
+.loc-line { margin: 0; }
+.region-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.region-row .field { flex: 1 1 12rem; width: auto; font-family: var(--font-mono, monospace); }
+.region-picks { display: flex; flex-wrap: wrap; gap: .375rem; }
+.region-box { display: grid; gap: .625rem; padding: .75rem 0; }
+.region-box p { margin: 0; }

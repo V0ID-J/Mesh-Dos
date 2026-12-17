@@ -1,0 +1,115 @@
+/* The DOS looks: same layout, 16 colours, box-drawing frames, inverse selection, block cursor. */
+[data-theme=dos-blue] {
+  color-scheme: dark;
+  --bg: #000054; --surface: #0000a8; --surface-2: #00007c; --hover: #0030c0; --press: #0054a8; --select: #00a8a8; --on-select: #000000;
+  --line: #5c84fc; --line-2: #a8a8a8; --line-ctl: #fcfcfc;
+  --text: #fcfcfc; --text-2: #d8d8d8; --text-3: #a8d8fc;
+  --accent: #fcfc54; --accent-2: #fcfcfc; --on-accent: #0000a8; --accent-soft: #00007c; --accent-text: #fcfc54;
+  --good: #54fc54; --good-soft: #005400; --warn: #fcfc54; --warn-soft: #00007c; --bad: #ff8c8c; --bad-soft: #540000; --on-bad: #000;
+  --bubble-in: #0000a8; --bubble-out: #00007c; --bubble-out-text: #fcfcfc; --bubble-out-dim: #a8d8fc;
+  --p0: #fc9c9c; --p1: #fcfc54; --p2: #54fc54; --p3: #54fcfc; --p4: #a8d8fc; --p5: #fcfcfc; --p6: #fca8fc; --p7: #fcc07c;
+  --caption: #000054; --caption-text: #fcfcfc;
+  --map-bg: #0000a8; --map-text: #fcfcfc; --map-halo: #00004c; --map-chip: #000000; --map-chip-text: #fcfcfc; --map-chip-line: #0000a8;
+  --map-recent: #54fc54; --map-stale: #a8a8a8; --map-new: #fc54fc; --map-twin: #fc5454; --map-strong: #54fc54; --map-fair: #fcfc54; --map-weak: #fc5454;
+  --map-room: #54fcfc; --map-sensor: #fcfc54; --map-unknown: #a8a8a8; --map-live: #54fcfc; --map-route: #54fcfc;
+  --dos-water: #000060; --dos-land2: #0018b8; --dos-road: #2848d0; --dos-road2: #1424b8; --dos-border: #00a8a8; --dos-label: #a8d8fc;
+}
+[data-theme=dos-green] {
+  color-scheme: dark;
+  --bg: #020a03; --surface: #041206; --surface-2: #072009; --hover: #0a2c0f; --press: #0f4018; --select: #35d35c; --on-select: #021005;
+  --line: #1d7a35; --line-2: #2aa54a; --line-ctl: #45e06b;
+  --text: #62f587; --text-2: #45d769; --text-3: #35b555;
+  --accent: #9dffb4; --accent-2: #d6ffe0; --on-accent: #03140a; --accent-soft: #0a2c0f; --accent-text: #9dffb4;
+  --good: #9dffb4; --good-soft: #0a2c0f; --warn: #d6ffe0; --warn-soft: #0a2c0f; --bad: #d6ffe0; --bad-soft: #123f1c; --on-bad: #03140a;
+  --bubble-in: #041206; --bubble-out: #0a2c0f; --bubble-out-text: #9dffb4; --bubble-out-dim: #45d769;
+  --p0: #62f587; --p1: #9dffb4; --p2: #45d769; --p3: #d6ffe0; --p4: #62f587; --p5: #9dffb4; --p6: #45d769; --p7: #d6ffe0;
+  --caption: #020a03; --caption-text: #62f587;
+  --map-bg: #041206; --map-text: #9dffb4; --map-halo: #020a03; --map-chip: #020a03; --map-chip-text: #d6ffe0; --map-chip-line: #041206;
+  --map-recent: #62f587; --map-stale: #1d7a35; --map-new: #ffffff; --map-twin: #ffb0b0; --map-strong: #62f587; --map-fair: #e8f56a; --map-weak: #ff9a7a;
+  --map-room: #9dffb4; --map-sensor: #45d769; --map-unknown: #2aa54a; --map-live: #d6ffe0; --map-route: #62f587;
+  --dos-water: #010602; --dos-land2: #072409; --dos-road: #14552a; --dos-road2: #0b3416; --dos-border: #2aa54a; --dos-label: #45d769;
+}
+[data-theme=dos-amber] {
+  color-scheme: dark;
+  --bg: #0d0700; --surface: #180e00; --surface-2: #261700; --hover: #331f00; --press: #4a2d00; --select: #f2a51f; --on-select: #160c00;
+  --line: #8a5606; --line-2: #b87a14; --line-ctl: #ffbe48;
+  --text: #ffbe48; --text-2: #eaa530; --text-3: #cf8d20;
+  --accent: #ffdf9a; --accent-2: #fff2d4; --on-accent: #1a0f00; --accent-soft: #331f00; --accent-text: #ffdf9a;
+  --good: #ffdf9a; --good-soft: #331f00; --warn: #fff2d4; --warn-soft: #331f00; --bad: #fff2d4; --bad-soft: #4d2400; --on-bad: #1a0f00;
+  --bubble-in: #180e00; --bubble-out: #331f00; --bubble-out-text: #ffdf9a; --bubble-out-dim: #eaa530;
+  --p0: #ffbe48; --p1: #ffdf9a; --p2: #eaa530; --p3: #fff2d4; --p4: #ffbe48; --p5: #ffdf9a; --p6: #eaa530; --p7: #fff2d4;
+  --caption: #0d0700; --caption-text: #ffbe48;
+  --map-bg: #180e00; --map-text: #ffdf9a; --map-halo: #0d0700; --map-chip: #0d0700; --map-chip-text: #fff2d4; --map-chip-line: #180e00;
+  --map-recent: #ffbe48; --map-stale: #7d5110; --map-new: #ffffff; --map-twin: #ff8f70; --map-strong: #b9e86a; --map-fair: #ffd04f; --map-weak: #ff7a55;
+  --map-room: #ffdf9a; --map-sensor: #eaa530; --map-unknown: #b87a14; --map-live: #fff2d4; --map-route: #ffbe48;
+  --dos-water: #080400; --dos-land2: #2a1900; --dos-road: #5c3a04; --dos-road2: #362100; --dos-border: #b87a14; --dos-label: #eaa530;
+}
+.dos {
+  --font: "Cascadia Mono", Consolas, "Lucida Console", monospace; --font-display: var(--font); --font-mono: var(--font);
+  --t-xs: .75rem; --t-s: .8125rem; --t-m: .8125rem; --t-l: .9375rem; --t-xl: 1rem; --t-2xl: 1.375rem;
+  --r-s: 0px; --r: 0px; --r-l: 0px; --r-bubble: 0px;
+  --shadow: 8px 8px 0 rgba(0, 0, 0, .55); --shadow-s: none; --scrim: rgba(0, 0, 0, .6);
+  --a0: transparent; --a1: transparent; --a2: transparent; --a3: transparent; --a4: transparent; --a5: transparent; --a6: transparent; --a7: transparent;
+}
+.dos body { -webkit-font-smoothing: auto; }
+.dos h1, .dos h2, .dos h3 { font-weight: 700; letter-spacing: 0; }
+.dos h1, .dos h3 { text-transform: uppercase; color: var(--accent-text); }
+.dos h3 { font-size: var(--t-xs); }
+.dos .ic { stroke-linecap: butt; stroke-linejoin: miter; }
+.dos *:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dos input, .dos textarea { caret-color: var(--accent); caret-shape: block; caret-animation: auto; }
+
+/* double frames like the old box characters */
+.dos .card, .dos .set-card, .dos .dialog, .dos .popover, .dos .map-panel, .dos .map-results, .dos .trace-card, .dos .toast, .dos .choice { border: 3px double var(--line-2); }
+.dos .main { border: 3px double var(--line-2); border-width: 3px 0 0 3px; }
+.dos .list-pane { border-right: 3px double var(--line); } .dos .side-panel { border-left: 3px double var(--line); } .dos .thread-head { border-bottom: 3px double var(--line); }
+
+/* selection is drawn inverse */
+.dos .nav-item[aria-current], .dos .conv[aria-current], .dos .person-line:has([aria-current]), .dos .pal-row[aria-selected=true], .dos .toc [aria-current], .dos .segmented [aria-checked=true], .dos .menu-item:hover:not(:disabled), .dos .menu-item:focus-visible, .dos .map-results .mini-row:focus-visible, .dos .map-results .mini-row:hover { background: var(--select); color: var(--on-select); box-shadow: none; }
+.dos :is(.nav-item[aria-current], .conv[aria-current], .person-line:has([aria-current]), .pal-row[aria-selected=true], .menu-item:hover:not(:disabled), .menu-item:focus-visible, .map-results .mini-row:focus-visible, .map-results .mini-row:hover) :is(small, time, .preview, .ic, .heard, .does, strong, em, .dim, .avatar, .iconbtn) { color: inherit; }
+.dos :is(.conv[aria-current], .person-line:has([aria-current]), .pal-row[aria-selected=true], .map-results .mini-row:hover, .map-results .mini-row:focus-visible) .avatar { border-color: currentColor; }
+.dos .person-line:has([aria-current]) .heard i { background: currentColor; border-color: currentColor; }
+.dos .nav-item[aria-current]::before { display: none; }
+.dos .nav-item[aria-current] .badge, .dos .conv[aria-current] .badge { background: var(--on-select); color: var(--select); }
+.dos ::selection { background: var(--select); color: var(--on-select); }
+
+.dos .btn { border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font-weight: 400; }
+.dos .btn:not(.small, .iconbtn)::before { content: "["; } .dos .btn:not(.small, .iconbtn)::after { content: "]"; }
+.dos .btn.primary { background: var(--select); color: var(--on-select); border-color: var(--select); font-weight: 700; }
+.dos .btn.primary:hover:not(:disabled), .dos .btn.danger:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); filter: none; }
+.dos .btn.danger { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
+.dos .choice.primary { background: var(--select); color: var(--on-select); border-color: var(--on-select); }
+.dos .choice.primary:hover { background: var(--accent); color: var(--on-accent); }
+.dos .segmented { background: none; border: 1px solid var(--line); gap: 0; }
+.dos .badge { border-radius: 0; font-weight: 700; }
+.dos .demo-tag { background: var(--accent); color: var(--on-accent); }
+.dos kbd { border: 1px solid var(--line); background: none; }
+.dos .avatar, .dos .avatar.person, .dos .avatar.channel, .dos .avatar.thing { border-radius: 0; background: none; border: 1px solid currentColor; color: var(--text-2); font-weight: 700; }
+.dos .avatar.person { border-left: 3px double currentColor; border-right: 3px double currentColor; border-radius: 0; }
+.dos .avatar.person.c0 { color: var(--p0); } .dos .avatar.person.c1 { color: var(--p1); } .dos .avatar.person.c2 { color: var(--p2); } .dos .avatar.person.c3 { color: var(--p3); } .dos .avatar.person.c4 { color: var(--p4); } .dos .avatar.person.c5 { color: var(--p5); } .dos .avatar.person.c6 { color: var(--p6); } .dos .avatar.person.c7 { color: var(--p7); }
+.dos .avatar.plain-ic { border-color: transparent; }
+.dos .bubble { border: 1px solid var(--line); }
+.dos .out .bubble { border: 3px double var(--line-2); padding: .3125rem .625rem; }
+.dos .msg.bad .bubble { box-shadow: none; border-color: var(--bad); } .dos .msg.open .bubble { box-shadow: none; border-color: var(--accent); }
+.dos .day:not(.new)::before { content: "────\00a0"; } .dos .day:not(.new)::after { content: "\00a0────"; }
+.dos .jump, .dos .map-count, .dos .map-live, .dos .switch, .dos .switch::after, .dos .stop, .dos .chip-conn .dot, .dos .heard i, .dos .grade i, .dos .pulse { border-radius: 0; }
+.dos .switch { background: none; } .dos .switch:checked { background: var(--select); border-color: var(--select); } .dos .switch:checked::after { background: var(--on-select); }
+.dos .spinner { border: 0; border-radius: 0; width: auto; height: auto; animation: none; font: 700 1rem/1 var(--font); color: var(--accent); }
+.dos .spinner::before { content: "|"; animation: dosspin .6s step-end infinite; } .dos .spinner.big { font-size: 1.75rem; }
+@keyframes dosspin { 25% { content: "/"; } 50% { content: "-"; } 75% { content: "\\"; } }
+.dos .progress { height: .625rem; border: 1px solid var(--line); background: none; }
+.dos .theme-card[aria-checked=true], .dos .style-card[aria-checked=true] { border-color: var(--accent); }
+.dos .banner { background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.dos .notice { border: 3px double var(--warn); } .dos .notice.bad { border-color: var(--bad); }
+.dos .empty-icon { background: none; border: 1px solid var(--line-2); }
+.dos .start h1 { text-transform: none; }
+.dos .scroll, .dos .panel-scroll, .dos .palette-list { scrollbar-color: var(--line-2) var(--surface-2); }
+.dos .composer-box { border: 1px solid var(--line-2); }
+.dos .packet-row { grid-template-columns: 7.25rem 4.75rem 9rem 1fr; }
+
+#scanlines { display: none; }
+.scan #scanlines { display: block; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 4px); }
+@media (max-width: 760px) { .dos .packet-row { grid-template-columns: 6.5rem 4rem 1fr; } .dos .main { border-width: 3px 0; } }
+.dos .panel-actions .btn::before, .dos .panel-actions .btn::after { display: none; }
+.dos .grade { flex-wrap: wrap; }
+.dos :is(.composer-input, .palette-input):focus-visible { outline: none; }

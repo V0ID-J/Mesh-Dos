@@ -1,0 +1,51 @@
+/* Colours, type and spacing. Pages use only these names. */
+:root {
+  --scale: 1;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  /* type scale at 100 %: 12 13 14 16 20 28 */
+  --t-xs: .75rem; --t-s: .8125rem; --t-m: .875rem; --t-l: 1rem; --t-xl: 1.25rem; --t-2xl: 1.75rem;
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem;
+  --r-s: 4px; --r: 6px; --r-l: 8px; --r-bubble: 14px;
+  --ctl: 2.125rem; --row-pad: .5rem; --bw: 1px; --bs: solid;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+:root, [data-theme=light] {
+  color-scheme: light;
+  --bg: #f1f3f5; --surface: #ffffff; --surface-2: #f7f8f9; --hover: #eceff2; --press: #e1e5ea; --select: #e2edf8;
+  --line: #e1e4e8; --line-2: #c9ced5; --line-ctl: #87909c;
+  --text: #191c20; --text-2: #4c545f; --text-3: #656d79;
+  --accent: #0b5cad; --accent-2: #094c90; --on-accent: #ffffff; --accent-soft: #e2edf8; --accent-text: #0b5cad;
+  --good: #1a7340; --good-soft: #e3f3e9; --warn: #885200; --warn-soft: #fcf0d9; --bad: #b8262f; --bad-soft: #fbe7e8; --on-bad: #fff;
+  --bubble-in: #eceff2; --bubble-out: #0b5cad; --bubble-out-text: #ffffff; --bubble-out-dim: #cfe1f4;
+  --shadow: 0 8px 24px rgba(20, 28, 38, .16), 0 1px 3px rgba(20, 28, 38, .12); --shadow-s: 0 1px 3px rgba(20, 28, 38, .16);
+  --scrim: rgba(22, 28, 36, .38);
+  --p0: #a8431f; --p1: #8a5a00; --p2: #4f7012; --p3: #0f7457; --p4: #146c8f; --p5: #3a5cb8; --p6: #8245ae; --p7: #b02e6b;
+  --caption: #f1f3f5; --caption-text: #191c20;
+  --map-bg: #e9ecef; --map-text: #14171b; --map-halo: #ffffff; --map-chip: #1d232b; --map-chip-text: #ffffff; --map-chip-line: rgba(255, 255, 255, .7);
+  --map-recent: #2fd07a; --map-stale: #aab3bd; --map-new: #ff6ec4; --map-twin: #ff4848; --map-strong: #1f9d55; --map-fair: #d99a00; --map-weak: #dc3b3b;
+  --map-room: #0f7c86; --map-sensor: #a2620a; --map-unknown: #6b7480; --map-live: #0aa1c4; --map-route: #3d4a5a;
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #17191c; --surface: #1f2226; --surface-2: #23272b; --hover: #2a2e33; --press: #33383e; --select: #22374e;
+  --line: #2e3237; --line-2: #42484f; --line-ctl: #7d8691;
+  --text: #eceef0; --text-2: #b6bdc6; --text-3: #959da8;
+  --accent: #74b3f2; --accent-2: #93c4f5; --on-accent: #0c1c2d; --accent-soft: #22374e; --accent-text: #8ac0f5;
+  --good: #69cb90; --good-soft: #1d3327; --warn: #e6b65a; --warn-soft: #372d18; --bad: #ff8d8d; --bad-soft: #3d2224; --on-bad: #2a0b0c;
+  --bubble-in: #2c3036; --bubble-out: #235f9c; --bubble-out-text: #ffffff; --bubble-out-dim: #c5dbf1;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .05); --shadow-s: 0 1px 3px rgba(0, 0, 0, .5);
+  --scrim: rgba(0, 0, 0, .55);
+  --p0: #ef9a78; --p1: #dcb25a; --p2: #a8c96b; --p3: #66cba8; --p4: #6fc2e0; --p5: #9db5f5; --p6: #cfa4ee; --p7: #f193bd;
+  --caption: #17191c; --caption-text: #eceef0;
+  --map-bg: #1a1d21; --map-text: #f2f4f6; --map-halo: #101214; --map-chip: #0f1215; --map-chip-text: #ffffff; --map-chip-line: rgba(255, 255, 255, .28);
+  --map-recent: #45c97c; --map-stale: #7e8894; --map-new: #f98bc5; --map-twin: #ff5d5d; --map-strong: #45c97c; --map-fair: #f0bd3a; --map-weak: #ff6464;
+  --map-room: #16868f; --map-sensor: #a9690f; --map-unknown: #6b7480; --map-live: #4fd0ef; --map-route: #aab4c0;
+}
+/* people circles need white letters in every theme */
+[data-theme=light], [data-theme=dark] {
+  --a0: #b04a26; --a1: #8d6200; --a2: #55771a; --a3: #17795d; --a4: #1c7294; --a5: #4566bd; --a6: #8850b1; --a7: #b23a72;
+}
+html { font-size: calc(16px * var(--scale)); }
+html.compact { --row-pad: .25rem; --ctl: 1.875rem; }

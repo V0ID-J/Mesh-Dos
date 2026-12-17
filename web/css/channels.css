@@ -1,0 +1,58 @@
+/* channels and regions */
+
+/* ---- region tag, list marks */
+.thread-title p { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.scope-tag { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; min-height: 1.5rem; padding: 0 .5rem 0 .375rem; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; color: var(--text-2); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.scope-tag .ic { width: .875rem; height: .875rem; flex: none; }
+.scope-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scope-tag.chosen { color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.scope-tag:hover { background: var(--hover); }
+.scope-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.scope-mini { flex: none; max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: .375rem; padding: 0 .3125rem; border-radius: var(--r-s); font-size: .6875rem; font-weight: 600; line-height: 1.0625rem; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.hid-mark { display: inline-flex; align-items: center; gap: .125rem; margin-left: .375rem; font-size: .6875rem; font-weight: 600; color: var(--text-3); }
+.hid-mark .ic { width: .75rem; height: .75rem; }
+.conv.is-hidden { opacity: .8; }
+.conv.is-hidden .conv-top strong { font-weight: 500; font-style: italic; }
+.hidden-wrap:empty { display: none; }
+.hidden-row { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem .75rem; margin-top: .25rem; border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--t-s); text-align: left; }
+.hidden-row .ic { width: 1rem; height: 1rem; flex: none; }
+.hidden-row span { flex: 1; min-width: 0; }
+.hidden-row small { color: var(--text-3); font-size: var(--t-xs); }
+.hidden-row:hover { background: var(--hover); }
+.hidden-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scope-line { gap: .5rem; }
+.scope-line span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.scope-line .ic { flex: none; color: var(--text-3); }
+
+/* ---- region and join dialogs */
+.chan-dialog { width: min(30rem, 100%); }
+.chip-row { display: flex; flex-wrap: wrap; gap: .375rem; }
+.chip { min-height: 2rem; padding: 0 .75rem; border-radius: 999px; font-size: var(--t-s); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.chip:hover:not(:disabled) { background: var(--hover); }
+.chip.on { background: var(--accent); color: var(--on-accent); box-shadow: none; font-weight: 600; }
+.chip:disabled { opacity: .5; }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chan-dialog .field.bad { border-color: var(--bad); }
+.chan-sum { color: var(--text-2); font-size: var(--t-s); }
+.chan-suggest { display: grid; gap: 1px; }
+.chan-source { font-size: var(--t-xs); color: var(--text-3); margin-bottom: .125rem; }
+.chan-row:disabled { opacity: .6; }
+.chan-row .ic { flex: none; color: var(--text-3); }
+.hashfield { display: flex; align-items: center; border: var(--bw) var(--bs) var(--line-2); border-bottom-color: var(--line-ctl); border-radius: var(--r); background: var(--surface); }
+.hashfield:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.hashfield .hash { padding-left: .625rem; color: var(--text-3); font-weight: 600; }
+.hashfield .field { border: 0; outline: 0; background: none; padding-left: .125rem; font-weight: 400; font-size: var(--t-m); }
+.chan-keyed { border: 1px solid var(--line); border-radius: var(--r); padding: .5rem .75rem; }
+.chan-keyed summary { cursor: pointer; font-weight: 600; font-size: var(--t-s); min-height: 1.75rem; display: flex; align-items: center; }
+.chan-keyed summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chan-keyed-body { display: grid; gap: .5rem; margin-top: .5rem; }
+.chan-dialog select.field { font-weight: 400; font-size: var(--t-m); }
+.chan-dialog .note { display: flex; gap: .5rem; align-items: flex-start; font-size: var(--t-s); color: var(--text-2); }
+.chan-dialog .note .ic { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; }
+@media (max-width: 40rem) { .chan-dialog .dialog-foot .btn { flex: 1; } }
+.chan-suggest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .125rem .5rem; }
+.chan-suggest .chan-source { grid-column: 1 / -1; }
+.chan-row { padding: .25rem .5rem; box-shadow: inset 0 0 0 1px var(--line); }
+.chan-row .pick-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chan-keyed-body .quiet, .chan-dialog .quiet { text-align: left; }
+@media (max-width: 40rem) { .chan-suggest { grid-template-columns: minmax(0, 1fr); } .chan-row { padding: .125rem .5rem; } }
